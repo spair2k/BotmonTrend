@@ -11,3 +11,10 @@ obj/
 ## OS
 Thumbs.db
 .DS_Store
+
+# Local session artifacts
+kb.md
+session.md
+KB.md
+SESSION.md
+

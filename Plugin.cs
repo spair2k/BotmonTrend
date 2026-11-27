@@ -24,7 +24,7 @@ namespace BotmonTrend
     {
         public const string Guid = "com.q8b1q.botmontrend";
         public const string Name = "Botmon Trend";
-        public const string Version = "1.4.3";
+        public const string Version = "1.4.4";
 
         internal const string DebuggingPluginGuid = "com.SPT.debugging";
         internal const string BotmonitorScriptTypeName = "SPT.Debugging.Scripts.BotmonitorScript";
@@ -162,6 +162,10 @@ namespace BotmonTrend
         public static ConfigEntry<string> MarkerFollower;
         public static ConfigEntry<bool> MarkerColored; // fixed to true, hidden from menu
 
+        // allies (same group / verbovka / BotsGroup ally) get a separate line tint
+        public static ConfigEntry<bool> HighlightAlly;
+        public static ConfigEntry<string> AllyColor;
+
         // glyph style presets; the individual fields stay in the file, hidden from the menu
         public static ConfigEntry<string> BearingStyle;
         public static ConfigEntry<string> TrendStyle;
@@ -251,6 +255,12 @@ namespace BotmonTrend
 
             // fixed to true: markers colored (menu entry removed)
             MarkerColored = Hidden(config, "Tags", "Colored", true, "Fixed to true: rank markers colored.");
+
+            HighlightAlly = Ordered(config, "Tags", "HighlightAlly", true,
+                "Tint the whole bot line when the bot is on your side (same group / verbovka / BotsGroup ally).", 45);
+
+            AllyColor = ColorChoice(config, "Tags", "AllyColor", "#33FFFF",
+                "Color for allied/verbovka bot lines.", 44);
 
             // fixed to 0.5s (menu entry removed)
             WindowSeconds = Hidden(config, "Trend", "WindowSeconds", 0.5f, "Fixed to 0.5s trend window.");
@@ -364,11 +374,6 @@ namespace BotmonTrend
             Diagnostics = Ordered(config, "Debug", "LogMeasurements", false,
                 "Write the measured distances, trend and bearing decisions to the BepInEx log once per "
                     + "second. Useful when the arrows do not behave as expected.", 10);
-
-            // not a setting: the project page drawn as a browser-style link; clicking it opens the
-            // page, and the URL stays in the cfg file, so anyone who opens it can find the repository
-            Link(config, "About", "Repository", "https://github.com/spair2k/BotmonTrend",
-                "Project page on GitHub: releases, source, issues. Click to open.", 10);
 
             SyncStyleDropdowns();
 
@@ -578,30 +583,7 @@ namespace BotmonTrend
             GUILayout.EndHorizontal();
         }
 
-        // a browser-style link instead of an editable field: the URL is hardcoded into the drawer,
-        // drawn blue like a web link; clicking it opens the page. The value still lands in the cfg
-        // file, so the repository stays discoverable there too
-        private static ConfigEntry<string> Link(ConfigFile config, string section, string key, string url,
-            string description, int order)
-        {
-            return config.Bind(section, key, url,
-                new ConfigDescription(description, null,
-                    new ConfigurationManagerAttributes { Order = order, CustomDrawer = _ => DrawHyperlink(url) }));
-        }
 
-        // a button styled as a plain label, colored like a link in a browser
-        private static void DrawHyperlink(string url)
-        {
-            var oldColor = GUI.color;
-            GUI.color = new Color32(0x33, 0x99, 0xFF, 0xFF);
-            var linkStyle = new GUIStyle(GUI.skin.label) { stretchWidth = false, wordWrap = false };
-            if (GUILayout.Button(url, linkStyle))
-            {
-                Application.OpenURL(url);
-            }
-
-            GUI.color = oldColor;
-        }
 
         // a setting that keeps working but does not show up in the manager menu: the individual
         // glyph fields a style dropdown writes into, and values that are intentionally fixed
@@ -626,6 +608,7 @@ namespace BotmonTrend
         public static Vector3 PlayerPosition;
         public static bool HasLook;
         public static Vector3 LookForward;
+        public static object PlayerObject;
 
         public static bool IsLive => HasPlayer && _botsByZone != null;
         public static int ZoneCount => _botsByZone?.Count ?? 0;
@@ -643,6 +626,7 @@ namespace BotmonTrend
             public Vector3 Position;
             public int Pass = -1;
             public object Source;
+            public bool Ally;
         }
 
         // harmony prefix on BotmonitorScript.OnGUI. positions are refreshed once per frame, while
@@ -666,6 +650,7 @@ namespace BotmonTrend
             {
                 var mainPlayer = ReflectionUtil.Read(__instance, "_player");
 
+                PlayerObject = mainPlayer;
                 HasPlayer = (mainPlayer != null && ReflectionUtil.TryGetPosition(mainPlayer, out PlayerPosition))
                             || ReflectionUtil.TryGetCameraPosition(__instance, "_camera", out PlayerPosition);
 
@@ -744,6 +729,7 @@ namespace BotmonTrend
         {
             HasPlayer = false;
             HasLook = false;
+            PlayerObject = null;
             _botsByZone = null;
         }
 
@@ -792,6 +778,8 @@ namespace BotmonTrend
                         {
                             Id = string.IsNullOrEmpty(id) ? zone + "#" + index.ToString(CultureInfo.InvariantCulture) : id,
                             Position = position,
+                            Source = bot,
+                            Ally = IsAllyToLocalPlayer(bot),
                         });
                     }
                 }
@@ -1028,6 +1016,7 @@ namespace BotmonTrend
                     Id = string.IsNullOrEmpty(id) ? zone + "#" + index.ToString(CultureInfo.InvariantCulture) : id,
                     Position = position,
                     Source = bot,
+                    Ally = IsAllyToLocalPlayer(bot),
                 });
             }
 
@@ -1040,6 +1029,60 @@ namespace BotmonTrend
         {
             var name = ReflectionUtil.Read(bot, "AIData", "BotOwner", "BotsGroup", "BotZone", "NameZone") as string;
             return string.IsNullOrEmpty(name) ? null : name;
+        }
+
+        // best-effort ally detection: same player group, bot group ally list, or same BotsGroup side
+        // as the local player. used only for UI tinting, never for gameplay decisions
+        private static bool IsAllyToLocalPlayer(object bot)
+        {
+            try
+            {
+                var player = PlayerObject;
+                if (bot == null || player == null || ReferenceEquals(bot, player))
+                {
+                    return false;
+                }
+
+                var botGroupId = ReflectionUtil.Read(bot, "GroupId") as string;
+                var playerGroupId = ReflectionUtil.Read(player, "GroupId") as string;
+                if (!string.IsNullOrEmpty(botGroupId) && string.Equals(botGroupId, playerGroupId, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+
+                var botGroup = ReflectionUtil.Read(bot, "AIData", "BotOwner", "BotsGroup");
+                var allies = ReflectionUtil.Read(botGroup, "Allies") as IEnumerable;
+                if (allies != null)
+                {
+                    foreach (var ally in allies)
+                    {
+                        if (ReferenceEquals(ally, player))
+                        {
+                            return true;
+                        }
+                    }
+                }
+
+                var playerBotGroup = ReflectionUtil.Read(player, "AIData", "BotOwner", "BotsGroup");
+                if (botGroup != null && playerBotGroup != null && ReferenceEquals(botGroup, playerBotGroup))
+                {
+                    return true;
+                }
+
+                var botSide = ReflectionUtil.Read(botGroup, "Side")?.ToString();
+                var playerSide = ReflectionUtil.Read(playerBotGroup, "Side")?.ToString();
+                if (!string.IsNullOrEmpty(botSide) && !string.IsNullOrEmpty(playerSide)
+                    && string.Equals(botSide, playerSide, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            catch
+            {
+                // UI-only heuristic; never fail the overlay
+            }
+
+            return false;
         }
 
         private static Type FindType(string fullName)
@@ -1403,6 +1446,7 @@ namespace BotmonTrend
             public string Zone;
             public string Id;
             public int Order;
+            public bool Ally;
         }
 
         // rank of every bot in the last sorted frame, so the hysteresis knows who used to be closer
@@ -1486,7 +1530,7 @@ namespace BotmonTrend
                     ? botPosition.y - Snapshot.PlayerPosition.y
                     : 0d;
 
-                var formatted = FormatLine(distance.Value, direction, sector, verticalGap, rest, colored);
+                var formatted = FormatLine(distance.Value, direction, sector, verticalGap, rest, colored, bot?.Ally ?? false);
 
                 changed = true;
 
@@ -1501,6 +1545,7 @@ namespace BotmonTrend
                         Zone = zone,
                         Id = id,
                         Order = bots.Count,
+                        Ally = bot?.Ally ?? false,
                     });
                 }
                 else
@@ -1691,7 +1736,7 @@ namespace BotmonTrend
                 + " | bearing=" + (sector < 0 ? "none" : sector.ToString(CultureInfo.InvariantCulture)));
         }
 
-        private static string FormatLine(double distance, int direction, int sector, double verticalGap, string rest, bool colored)
+        private static string FormatLine(double distance, int direction, int sector, double verticalGap, string rest, bool colored, bool ally)
         {
             var meters = (int)Math.Round(distance, MidpointRounding.AwayFromZero);
 
@@ -1711,6 +1756,13 @@ namespace BotmonTrend
             var tail = BuildTail(rest, colored, out var rank);
 
             Builder.Clear();
+            var allyColor = Settings.AllyColor?.Value;
+            var allyPrefix = colored && ally && Settings.HighlightAlly.Value && !string.IsNullOrEmpty(allyColor);
+            if (allyPrefix)
+            {
+                Builder.Append("<color=").Append(allyColor).Append('>');
+            }
+
             Builder.Append(string.IsNullOrEmpty(rank) ? "> " : rank).Append(' ');
 
             var bearing = Settings.ShowBearing.Value ? Bearing.Glyph(sector, colored, verticalGap) : string.Empty;
@@ -1749,6 +1801,10 @@ namespace BotmonTrend
 
             AppendBracket(Builder, "]", close, colored);
             Builder.Append(tail);
+            if (allyPrefix)
+            {
+                Builder.Append("</color>");
+            }
             return Builder.ToString();
         }
 
@@ -1833,6 +1889,7 @@ namespace BotmonTrend
         // marker tones: a boss pops out red, an escort orange, a common bot stays uncolored (white)
         private const string BossColor = "#FF4C4C";
         private const string FollowerColor = "#FFB13D";
+
 
         private static void AppendBracket(StringBuilder builder, string bracket, bool close, bool colored)
         {

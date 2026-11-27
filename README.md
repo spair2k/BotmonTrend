@@ -47,6 +47,7 @@ The console command is the same: `botmon 1` / `botmon 0`.
 - **Rank markers** — the stock `>` prefix becomes a rank badge: a boss (role starts with `boss`),
   his escort (`follower*`) or cultists (`sectant*`), colored red / orange / white. Any glyph can be
   replaced from the settings.
+- **Ally highlight (RC1.4.4)** — bots on your side/allied to you (same group, BotsGroup ally, or verbovka/group relationship detected by reflection) are tinted cyan by default for quick identification. Configurable in `Tags`: `HighlightAlly`, `AllyColor`.
 - **Proximity highlight** — the `[distance]` brackets take a separate color while a bot is closer
   than the threshold.
 - **Configurable line tail** — keep or drop `[role] [side] [difficulty] nickname` per section.
