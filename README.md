@@ -47,7 +47,7 @@ The console command is the same: `botmon 1` / `botmon 0`.
 - **Rank markers** — the stock `>` prefix becomes a rank badge: a boss (role starts with `boss`),
   his escort (`follower*`) or cultists (`sectant*`), colored red / orange / white. Any glyph can be
   replaced from the settings.
-- **Ally highlight (RC1.4.4)** — bots on your side/allied to you (same group, BotsGroup ally, or verbovka/group relationship detected by reflection) are tinted cyan by default for quick identification. Configurable in `Tags`: `HighlightAlly`, `AllyColor`.
+- **Relation highlight (RC1.4.4)** — bot lines can be tinted by relation: ally/PIT follower (cyan), neutral (yellow), or hostile/aggressive (red). It is a UI heuristic based on BotsGroup/PIT state, useful for quick identification, but not a guaranteed gameplay truth. Configurable in `Tags`: `HighlightRelation`, `AllyColor`, `NeutralColor`, `EnemyColor`. The color field accepts hex input while typing; invalid partial values are kept as a draft until they become a valid color.
 - **Proximity highlight** — the `[distance]` brackets take a separate color while a bot is closer
   than the threshold.
 - **Configurable line tail** — keep or drop `[role] [side] [difficulty] nickname` per section.
@@ -64,7 +64,7 @@ Requires `spt-debugging.dll` (shipped with SP Tushonka). Nothing else is modifie
 the process memory, `spt-debugging.dll` on disk is never touched.
 
 VirusTotal report for the release archive:
-https://www.virustotal.com/gui/file/a9e36fd7467e9ebda3a8210d8358ad6b8fa42553fd461e15cd4c6298ba83434a
+https://www.virustotal.com/gui/file/06459E7B012960243E2C94B67F9DAF68215732502D0D3EC3EAE4B9F65C99EAB9
 
 ## Settings (F12 → Botmon Trend)
 
