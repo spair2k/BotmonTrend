@@ -64,7 +64,7 @@ Requires `spt-debugging.dll` (shipped with SP Tushonka). Nothing else is modifie
 the process memory, `spt-debugging.dll` on disk is never touched.
 
 VirusTotal report for the release archive:
-https://www.virustotal.com/gui/file/06459E7B012960243E2C94B67F9DAF68215732502D0D3EC3EAE4B9F65C99EAB9
+https://www.virustotal.com/gui/file/6CC72322CB5E9F14B85339B0A93ECFEC587C49798108FADB44D83C08B274B891
 
 ## Settings (F12 → Botmon Trend)
 
