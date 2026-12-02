@@ -95,6 +95,10 @@ the movement-refresh threshold of the bearing arrow and the colored rank markers
 | Tags | `MarkerCommon` | `∘` | line marker for a regular bot, replaces `>` |
 | Tags | `MarkerBoss` | `◈` | line marker for a boss (role starts with `boss`) |
 | Tags | `MarkerFollower` | `◇` | line marker for escorts and cultists (`follower*` / `sectant*`) |
+| Tags | `HighlightRelation` | `true` | tint the whole bot line by relation: ally/follower, neutral, or aggressive to you |
+| Tags | `AllyColor` | `#33FFFF` | color for allies and PIT FireTeam followers |
+| Tags | `NeutralColor` | `#FFD93B` | color for neutral bots |
+| Tags | `EnemyColor` | `#FF3333` | color for hostile/aggressive bots |
 | Arrows | `Colored` | `true` | paint the arrows with rich text; turn off if the tags show up literally |
 | Arrows | `Style` | `↑ ↓` | trend glyph pair: `↑ ↓`, `⇑ ⇓`, `△ ▽`, `▲ ▼`, `▵ ▿` (or `Custom` after a hand edit) |
 | Arrows | `Steady` | `◫` | marker for an unchanged distance, e.g. `=`; empty hides it |
